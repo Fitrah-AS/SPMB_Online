@@ -657,14 +657,14 @@ export function LandingPage({
                 id: 'dashboard',
                 label: 'Dashboard',
                 Icon: LayoutDashboard,
-                active: true,
+                active: false,
                 onClick: onNavigateDashboard
               }
             : {
                 id: 'daftar',
                 label: 'Daftar',
                 Icon: UserPlus,
-                active: true,
+                active: false,
                 onClick: onNavigateRegister
               }
         }
