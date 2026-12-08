@@ -23,7 +23,7 @@ import { BrandLogo } from './ui/Illustrations';
 import { MobileBottomNav } from './ui/MobileBottomNav';
 import { formatTanggalIndonesia } from '../lib/api';
 
-const HERO_IMAGE_PATH = '/src/assets/images/';
+const HERO_IMAGE_PATH = '/src/assets/images/hero_students_spmb_1795050778925.jpg';
 
 interface LandingPageProps {
   config: SchoolConfig;

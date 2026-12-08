@@ -8,6 +8,7 @@ import multer from 'multer';
 import { createServer as createViteServer } from 'vite';
 import { db, initDatabase, DOKUMEN_DIR, LOGO_DIR } from './server/db.ts';
 import {
+  getSafeUserById,
   requireAuth,
   requireRole,
   signAuthToken,
@@ -42,6 +43,7 @@ app.use(cookieParser());
 
 const ALLOWED_DOC_MIMES = new Set(['application/pdf', 'image/jpeg', 'image/png']);
 const ALLOWED_LOGO_MIMES = new Set(['image/jpeg', 'image/png', 'image/svg+xml', 'image/webp']);
+const ALLOWED_AVATAR_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
 
 const docUpload = multer({
@@ -65,13 +67,7 @@ const docUpload = multer({
 });
 
 const logoUpload = multer({
-  storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, LOGO_DIR),
-    filename: (_req, file, cb) => {
-      const ext = path.extname(file.originalname).toLowerCase() || '.png';
-      cb(null, `school_logo_${Date.now()}${ext}`);
-    }
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: MAX_FILE_SIZE },
   fileFilter: (_req, file, cb) => {
     if (!ALLOWED_LOGO_MIMES.has(file.mimetype)) {
@@ -82,8 +78,35 @@ const logoUpload = multer({
   }
 });
 
+const avatarUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_FILE_SIZE },
+  fileFilter: (_req, file, cb) => {
+    if (!ALLOWED_AVATAR_MIMES.has(file.mimetype)) {
+      cb(new Error('Format foto profil harus PNG, JPG, atau WEBP.'));
+      return;
+    }
+    cb(null, true);
+  }
+});
+
 function getSchoolConfig() {
-  const row = db.prepare('SELECT * FROM konfigurasi_sekolah WHERE id = 1').get() as Record<string, unknown>;
+  const row = db.prepare(`
+    SELECT
+      id, nama_sekolah, jenjang, tahun_ajaran, alamat_sekolah, telepon,
+      email_sekolah, website, jam_layanan, jadwal_pendaftaran, tanggal_pengumuman,
+      nama_kepala_sekolah, nip_kepala_sekolah, logo_path, logo_updated_at,
+      CASE WHEN logo_data IS NOT NULL THEN 1 ELSE 0 END as has_logo_blob,
+      persyaratan_json, alur_json, faq_json
+    FROM konfigurasi_sekolah
+    WHERE id = 1
+  `).get() as Record<string, unknown>;
+
+  const hasCustomLogo = Boolean(row.has_logo_blob) || Boolean(row.logo_path);
+  const logoVersion = row.has_logo_blob
+    ? String(row.logo_updated_at || '1')
+    : String(row.logo_path || '1');
+
   return {
     nama_sekolah: String(row.nama_sekolah || ''),
     jenjang: String(row.jenjang || ''),
@@ -97,8 +120,8 @@ function getSchoolConfig() {
     tanggal_pengumuman: String(row.tanggal_pengumuman || ''),
     nama_kepala_sekolah: String(row.nama_kepala_sekolah || ''),
     nip_kepala_sekolah: String(row.nip_kepala_sekolah || ''),
-    has_custom_logo: Boolean(row.logo_path),
-    logo_url: row.logo_path ? `/api/config/logo?v=${encodeURIComponent(String(row.logo_path))}` : null,
+    has_custom_logo: hasCustomLogo,
+    logo_url: hasCustomLogo ? `/api/config/logo?v=${encodeURIComponent(logoVersion)}` : null,
     persyaratan: JSON.parse(String(row.persyaratan_json || '[]')),
     alur: JSON.parse(String(row.alur_json || '[]')),
     faq: JSON.parse(String(row.faq_json || '[]'))
@@ -139,7 +162,26 @@ app.get('/api/public/config', (_req, res) => {
 });
 
 app.get('/api/config/logo', (_req, res) => {
-  const row = db.prepare('SELECT logo_path FROM konfigurasi_sekolah WHERE id = 1').get() as { logo_path: string | null } | undefined;
+  const row = db.prepare(
+    'SELECT logo_data, logo_mime, logo_path FROM konfigurasi_sekolah WHERE id = 1'
+  ).get() as {
+    logo_data: Uint8Array | null;
+    logo_mime: string | null;
+    logo_path: string | null;
+  } | undefined;
+
+  if (row?.logo_data) {
+    const mime = row.logo_mime || 'image/png';
+    res.setHeader('Content-Type', mime);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (mime === 'image/svg+xml') {
+      res.setHeader('Content-Security-Policy', 'sandbox');
+    }
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(Buffer.from(row.logo_data));
+    return;
+  }
+
   if (!row?.logo_path) {
     res.status(404).json({ error: 'Logo belum dikonfigurasi.' });
     return;
@@ -227,14 +269,7 @@ app.post('/api/auth/register', (req, res) => {
     res.status(201).json({
       message: 'Registrasi akun berhasil. Selamat datang di SPMB Online!',
       token,
-      user: {
-        id: userId,
-        nama_lengkap: String(nama_lengkap).trim(),
-        username,
-        email: cleanEmail,
-        nomor_hp: cleanHp,
-        role: 'calon_siswa'
-      }
+      user: getSafeUserById(userId)
     });
   } catch (err) {
     db.exec('ROLLBACK');
@@ -290,14 +325,7 @@ app.post('/api/auth/login', (req, res) => {
   res.json({
     message: 'Login berhasil.',
     token,
-    user: {
-      id: user.id,
-      nama_lengkap: user.nama_lengkap,
-      username: user.username,
-      email: user.email,
-      nomor_hp: user.nomor_hp,
-      role: user.role
-    }
+    user: getSafeUserById(user.id)
   });
 });
 
@@ -308,6 +336,79 @@ app.post('/api/auth/logout', (_req, res) => {
 
 app.get('/api/auth/me', requireAuth, (req: AuthRequest, res) => {
   res.json({ user: req.user });
+});
+
+// ==========================================
+// PROFILE PHOTO ROUTES (ALL AUTHENTICATED USERS)
+// ==========================================
+app.post('/api/profil/foto', requireAuth, (req: AuthRequest, res) => {
+  avatarUpload.single('foto')(req, res, (err) => {
+    if (err) {
+      if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+        res.status(400).json({ error: 'Ukuran foto profil maksimal adalah 2 MB.' });
+        return;
+      }
+      res.status(400).json({ error: err.message || 'Gagal mengunggah foto profil.' });
+      return;
+    }
+
+    if (!req.file) {
+      res.status(400).json({ error: 'File foto profil wajib dipilih.' });
+      return;
+    }
+
+    const updatedAt = new Date().toISOString();
+    db.prepare(`
+      UPDATE users
+      SET foto_profil_data = ?, foto_profil_mime = ?, foto_profil_updated_at = ?
+      WHERE id = ?
+    `).run(req.file.buffer, req.file.mimetype, updatedAt, req.user!.id);
+
+    res.json({
+      message: 'Foto profil berhasil disimpan.',
+      user: getSafeUserById(req.user!.id)
+    });
+  });
+});
+
+app.delete('/api/profil/foto', requireAuth, (req: AuthRequest, res) => {
+  db.prepare(`
+    UPDATE users
+    SET foto_profil_data = NULL, foto_profil_mime = NULL, foto_profil_updated_at = NULL
+    WHERE id = ?
+  `).run(req.user!.id);
+
+  res.json({
+    message: 'Foto profil berhasil dihapus.',
+    user: getSafeUserById(req.user!.id)
+  });
+});
+
+app.get('/api/users/:id/foto-profil', requireAuth, (req: AuthRequest, res) => {
+  const targetId = Number(req.params.id);
+  if (!Number.isFinite(targetId)) {
+    res.status(400).json({ error: 'ID pengguna tidak valid.' });
+    return;
+  }
+
+  if (req.user!.role !== 'admin' && req.user!.id !== targetId) {
+    res.status(403).json({ error: 'Akses ditolak.' });
+    return;
+  }
+
+  const row = db.prepare(
+    'SELECT foto_profil_data, foto_profil_mime FROM users WHERE id = ?'
+  ).get(targetId) as { foto_profil_data: Uint8Array | null; foto_profil_mime: string | null } | undefined;
+
+  if (!row?.foto_profil_data) {
+    res.status(404).json({ error: 'Foto profil belum tersedia.' });
+    return;
+  }
+
+  res.setHeader('Content-Type', row.foto_profil_mime || 'image/jpeg');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  res.send(Buffer.from(row.foto_profil_data));
 });
 
 // ==========================================
@@ -419,7 +520,7 @@ app.put('/api/siswa/profil', requireAuth, requireRole('calon_siswa'), (req: Auth
       .run(String(nama_lengkap).trim(), cleanHp, req.user!.id);
   }
 
-  const updated = db.prepare('SELECT id, nama_lengkap, username, email, nomor_hp, role FROM users WHERE id = ?').get(req.user!.id);
+  const updated = getSafeUserById(req.user!.id);
   res.json({ message: 'Profil berhasil diperbarui.', user: updated });
 });
 
@@ -1257,6 +1358,10 @@ app.put('/api/admin/config', requireAuth, requireRole('admin'), (req: AuthReques
 app.post('/api/admin/config/logo', requireAuth, requireRole('admin'), (req: AuthRequest, res) => {
   logoUpload.single('logo')(req, res, (err) => {
     if (err) {
+      if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+        res.status(400).json({ error: 'Ukuran file logo maksimal adalah 2 MB.' });
+        return;
+      }
       res.status(400).json({ error: err.message || 'Gagal mengunggah logo sekolah.' });
       return;
     }
@@ -1273,8 +1378,14 @@ app.post('/api/admin/config/logo', requireAuth, requireRole('admin'), (req: Auth
       }
     }
 
-    db.prepare('UPDATE konfigurasi_sekolah SET logo_path = ? WHERE id = 1').run(req.file.filename);
-    res.json({ message: 'Logo sekolah berhasil diperbarui.', config: getSchoolConfig() });
+    const updatedAt = new Date().toISOString();
+    db.prepare(`
+      UPDATE konfigurasi_sekolah
+      SET logo_data = ?, logo_mime = ?, logo_updated_at = ?, logo_path = NULL
+      WHERE id = 1
+    `).run(req.file.buffer, req.file.mimetype, updatedAt);
+
+    res.json({ message: 'Logo sekolah berhasil disimpan ke database.', config: getSchoolConfig() });
   });
 });
 
@@ -1286,7 +1397,11 @@ app.delete('/api/admin/config/logo', requireAuth, requireRole('admin'), (_req: A
       try { fs.unlinkSync(oldLogo); } catch { /* ignore */ }
     }
   }
-  db.prepare('UPDATE konfigurasi_sekolah SET logo_path = NULL WHERE id = 1').run();
+  db.prepare(`
+    UPDATE konfigurasi_sekolah
+    SET logo_data = NULL, logo_mime = NULL, logo_updated_at = NULL, logo_path = NULL
+    WHERE id = 1
+  `).run();
   res.json({ message: 'Logo dikembalikan ke ikon bawaan.', config: getSchoolConfig() });
 });
 

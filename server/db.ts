@@ -27,6 +27,9 @@ export function initDatabase() {
       nomor_hp TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL CHECK(role IN ('calon_siswa', 'admin')),
+      foto_profil_data BLOB,
+      foto_profil_mime TEXT,
+      foto_profil_updated_at TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -142,13 +145,72 @@ export function initDatabase() {
       nama_kepala_sekolah TEXT NOT NULL,
       nip_kepala_sekolah TEXT NOT NULL,
       logo_path TEXT,
+      logo_data BLOB,
+      logo_mime TEXT,
+      logo_updated_at TEXT,
       persyaratan_json TEXT NOT NULL,
       alur_json TEXT NOT NULL,
       faq_json TEXT NOT NULL
     );
   `);
 
+  migrateDatabaseSchema();
   seedInitialData();
+}
+
+function getColumnNames(tableName: string): Set<string> {
+  const rows = db.prepare(`PRAGMA table_info(${tableName})`).all() as Array<{ name: string }>;
+  return new Set(rows.map((r) => r.name));
+}
+
+function migrateDatabaseSchema() {
+  const userCols = getColumnNames('users');
+  if (!userCols.has('foto_profil_data')) {
+    db.exec('ALTER TABLE users ADD COLUMN foto_profil_data BLOB;');
+  }
+  if (!userCols.has('foto_profil_mime')) {
+    db.exec('ALTER TABLE users ADD COLUMN foto_profil_mime TEXT;');
+  }
+  if (!userCols.has('foto_profil_updated_at')) {
+    db.exec('ALTER TABLE users ADD COLUMN foto_profil_updated_at TEXT;');
+  }
+
+  const cfgCols = getColumnNames('konfigurasi_sekolah');
+  if (!cfgCols.has('logo_data')) {
+    db.exec('ALTER TABLE konfigurasi_sekolah ADD COLUMN logo_data BLOB;');
+  }
+  if (!cfgCols.has('logo_mime')) {
+    db.exec('ALTER TABLE konfigurasi_sekolah ADD COLUMN logo_mime TEXT;');
+  }
+  if (!cfgCols.has('logo_updated_at')) {
+    db.exec('ALTER TABLE konfigurasi_sekolah ADD COLUMN logo_updated_at TEXT;');
+  }
+
+  // Migrate any existing disk-based logo into SQLite BLOB so it persists in the database
+  const existingCfg = db.prepare(
+    'SELECT logo_path, logo_data FROM konfigurasi_sekolah WHERE id = 1'
+  ).get() as { logo_path: string | null; logo_data: Uint8Array | null } | undefined;
+
+  if (existingCfg?.logo_path && !existingCfg.logo_data) {
+    const safePath = path.join(LOGO_DIR, path.basename(existingCfg.logo_path));
+    if (fs.existsSync(safePath)) {
+      const ext = path.extname(safePath).toLowerCase();
+      const mimeMap: Record<string, string> = {
+        '.png': 'image/png',
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.webp': 'image/webp',
+        '.svg': 'image/svg+xml'
+      };
+      const mime = mimeMap[ext] || 'image/png';
+      const data = fs.readFileSync(safePath);
+      db.prepare(`
+        UPDATE konfigurasi_sekolah
+        SET logo_data = ?, logo_mime = ?, logo_updated_at = COALESCE(logo_updated_at, ?)
+        WHERE id = 1
+      `).run(data, mime, new Date().toISOString());
+    }
+  }
 }
 
 function createSampleSvgDoc(title: string, subtitle: string): Buffer {
@@ -235,7 +297,7 @@ function seedInitialData() {
         persyaratan_json, alur_json, faq_json
       ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)
     `).run(
-      'SMA Negeri Nusantara (Contoh Konfigurasi)',
+      'SMA Negeri Apa Saja',
       'SMA / Sederajat',
       '2025/2026',
       'Jl. Pendidikan No. 45, Kota Harapan (Dapat diubah di Pengaturan Admin)',

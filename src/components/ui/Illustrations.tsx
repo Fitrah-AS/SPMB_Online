@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
@@ -22,14 +22,20 @@ export function BrandLogo({
   schoolName?: string;
   size?: 'sm' | 'md' | 'lg';
 }) {
+  const [imgError, setImgError] = useState(false);
   const dim = size === 'sm' ? 'h-8 w-8' : size === 'lg' ? 'h-11 w-11' : 'h-9 w-9';
 
-  if (logoUrl) {
+  useEffect(() => {
+    setImgError(false);
+  }, [logoUrl]);
+
+  if (logoUrl && !imgError) {
     return (
       <img
         src={logoUrl}
         alt={`Logo ${schoolName}`}
         referrerPolicy="no-referrer"
+        onError={() => setImgError(true)}
         className={`${dim} rounded-xl object-contain bg-white border border-slate-200 p-0.5 shrink-0`}
       />
     );
@@ -52,6 +58,54 @@ export function BrandLogo({
         <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
         <path d="M6 12v5c3 3 9 3 12 0v-5" />
       </svg>
+    </div>
+  );
+}
+
+export function UserAvatar({
+  fotoUrl,
+  name,
+  fallbackText,
+  size = 'sm',
+  bgClass = 'bg-[#1D63ED]'
+}: {
+  fotoUrl?: string | null;
+  name: string;
+  fallbackText?: string;
+  size?: 'sm' | 'md' | 'lg';
+  bgClass?: string;
+}) {
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [fotoUrl]);
+
+  const dim =
+    size === 'lg'
+      ? 'w-16 h-16 text-lg'
+      : size === 'md'
+      ? 'w-11 h-11 text-sm'
+      : 'w-8 h-8 text-xs';
+
+  const initials = fallbackText || (name || 'U').trim().slice(0, 2).toUpperCase();
+
+  if (fotoUrl && !imgError) {
+    return (
+      <img
+        src={fotoUrl}
+        alt={`Foto profil ${name}`}
+        onError={() => setImgError(true)}
+        className={`${dim} rounded-full object-cover border border-slate-200 bg-slate-100 shrink-0`}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={`${dim} rounded-full ${bgClass} text-white font-display font-bold flex items-center justify-center shrink-0`}
+    >
+      {initials}
     </div>
   );
 }

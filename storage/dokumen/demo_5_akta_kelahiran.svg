@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520">
+    <rect width="800" height="520" fill="#F8FAFC"/>
+    <rect x="32" y="32" width="736" height="456" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+    <rect x="32" y="32" width="736" height="72" rx="16" fill="#1D63ED"/>
+    <text x="64" y="76" font-family="sans-serif" font-size="22" font-weight="bold" fill="#FFFFFF">Akta Kelahiran — Bagas Pratama</text>
+    <text x="64" y="150" font-family="sans-serif" font-size="18" font-weight="600" fill="#0F172A">Nomor Pendaftaran: SPMB-2025-0005 · NISN: 0094827165</text>
+    <text x="64" y="185" font-family="sans-serif" font-size="14" fill="#64748B">Dokumen contoh untuk keperluan demonstrasi verifikasi SPMB Online.</text>
+    <rect x="64" y="220" width="672" height="16" rx="4" fill="#E2E8F0"/>
+    <rect x="64" y="252" width="540" height="16" rx="4" fill="#E2E8F0"/>
+    <rect x="64" y="284" width="600" height="16" rx="4" fill="#E2E8F0"/>
+    <rect x="64" y="340" width="220" height="90" rx="10" fill="#EFF6FF" stroke="#BFDBFE"/>
+    <text x="84" y="390" font-family="sans-serif" font-size="14" font-weight="bold" fill="#1D4ED8">TERLAMPIR (DEMO)</text>
+  </svg>

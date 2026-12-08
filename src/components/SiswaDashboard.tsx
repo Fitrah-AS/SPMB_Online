@@ -50,10 +50,17 @@ import {
   DocumentPreviewModal,
   FormChecklistIllustration,
   NextStepClockIllustration,
-  StatusBadge
+  StatusBadge,
+  UserAvatar
 } from './ui/Illustrations';
 import { MobileBottomNav } from './ui/MobileBottomNav';
-import { apiFetch, formatTanggalIndonesia, formatUkuranFile } from '../lib/api';
+import {
+  apiFetch,
+  deleteProfilePhoto,
+  formatTanggalIndonesia,
+  formatUkuranFile,
+  uploadProfilePhoto
+} from '../lib/api';
 import {
   downloadBuktiPendaftaranPdf,
   downloadHasilSeleksiPdf,
@@ -167,6 +174,9 @@ function getStatusVisual(status: StatusPendaftaran) {
   }
 }
 
+const SISWA_MENU_STORAGE_KEY = 'spmb_siswa_menu';
+const SISWA_MENUS: readonly SiswaMenu[] = ['dashboard', 'profil', 'formulir', 'dokumen', 'status', 'pengumuman'];
+
 export function SiswaDashboard({
   user,
   onUserUpdated,
@@ -174,7 +184,15 @@ export function SiswaDashboard({
   onBackHome,
   onNotify
 }: SiswaDashboardProps) {
-  const [activeMenu, setActiveMenu] = useState<SiswaMenu>('dashboard');
+  const [activeMenu, setActiveMenu] = useState<SiswaMenu>(() => {
+    try {
+      const saved = sessionStorage.getItem(SISWA_MENU_STORAGE_KEY) as SiswaMenu | null;
+      if (saved && SISWA_MENUS.includes(saved)) return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'dashboard';
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
@@ -198,6 +216,20 @@ export function SiswaDashboard({
   const [passBaru, setPassBaru] = useState('');
   const [passKonf, setPassKonf] = useState('');
   const [savingProf, setSavingProf] = useState(false);
+  const [uploadingFoto, setUploadingFoto] = useState(false);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(SISWA_MENU_STORAGE_KEY, activeMenu);
+    } catch {
+      // ignore storage errors
+    }
+  }, [activeMenu]);
+
+  useEffect(() => {
+    setProfNama(user.nama_lengkap);
+    setProfHp(user.nomor_hp);
+  }, [user.nama_lengkap, user.nomor_hp]);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -404,6 +436,33 @@ export function SiswaDashboard({
     }
   };
 
+  const handleUploadFotoProfil = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingFoto(true);
+    try {
+      const res = await uploadProfilePhoto<User>(file);
+      onUserUpdated(res.user);
+      onNotify('success', res.message);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Gagal mengunggah foto profil.');
+    } finally {
+      setUploadingFoto(false);
+    }
+  };
+
+  const handleDeleteFotoProfil = async () => {
+    setUploadingFoto(true);
+    try {
+      const res = await deleteProfilePhoto<User>();
+      onUserUpdated(res.user);
+      onNotify('info', res.message);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Gagal menghapus foto profil.');
+    } finally {
+      setUploadingFoto(false);
+    }
+  };
+
   const menuItems: Array<{ id: SiswaMenu; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
     { id: 'profil', label: 'Profil Saya', Icon: UserIcon },
@@ -552,9 +611,7 @@ export function SiswaDashboard({
               onClick={() => setUserMenuOpen((prev) => !prev)}
               className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-full bg-[#1D63ED] text-white font-display font-bold text-xs flex items-center justify-center shrink-0">
-                {user.nama_lengkap.slice(0, 2).toUpperCase()}
-              </div>
+              <UserAvatar fotoUrl={user.foto_profil_url} name={user.nama_lengkap} />
               <span className="hidden sm:inline text-sm font-medium text-slate-700 max-w-[160px] truncate">
                 Halo, <strong className="text-slate-900">{user.nama_lengkap}</strong>
               </span>
@@ -811,8 +868,46 @@ export function SiswaDashboard({
               <div>
                 <h1 className="font-display text-2xl font-bold text-slate-900">Profil Saya</h1>
                 <p className="text-sm text-slate-500 mt-1">
-                  Perbarui informasi akun dan kata sandi Anda.
+                  Perbarui foto profil, informasi akun, dan kata sandi Anda.
                 </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[#F8FBFF] border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <UserAvatar fotoUrl={user.foto_profil_url} name={user.nama_lengkap} size="lg" />
+                  <div>
+                    <h2 className="font-display font-bold text-sm text-slate-900">Foto Profil</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Format PNG, JPG, atau WEBP (maks. 2 MB). Tersimpan permanen di akun Anda.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {user.foto_profil_url && (
+                    <button
+                      type="button"
+                      disabled={uploadingFoto}
+                      onClick={handleDeleteFotoProfil}
+                      className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+                    >
+                      Hapus Foto
+                    </button>
+                  )}
+                  <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1D63ED] text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer">
+                    {uploadingFoto ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                    <span>{user.foto_profil_url ? 'Ganti Foto' : 'Unggah Foto'}</span>
+                    <input
+                      type="file"
+                      accept=".png,.jpg,.jpeg,.webp"
+                      disabled={uploadingFoto}
+                      className="hidden"
+                      onChange={(e) => {
+                        handleUploadFotoProfil(e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
 
               <form onSubmit={handleSaveProfile} className="space-y-4">

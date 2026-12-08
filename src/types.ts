@@ -24,6 +24,7 @@ export interface User {
   email: string;
   nomor_hp: string;
   role: UserRole;
+  foto_profil_url?: string | null;
 }
 
 export interface AlurStep {

@@ -44,6 +44,27 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
   return data as T;
 }
 
+export async function uploadProfilePhoto<TUser>(file: File): Promise<{ message: string; user: TUser }> {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    throw new Error('Format foto profil harus JPG, PNG, atau WEBP.');
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    throw new Error('Ukuran foto profil maksimal adalah 2 MB.');
+  }
+  const fd = new FormData();
+  fd.append('foto', file);
+  return apiFetch<{ message: string; user: TUser }>('/api/profil/foto', {
+    method: 'POST',
+    body: fd
+  });
+}
+
+export async function deleteProfilePhoto<TUser>(): Promise<{ message: string; user: TUser }> {
+  return apiFetch<{ message: string; user: TUser }>('/api/profil/foto', {
+    method: 'DELETE'
+  });
+}
+
 export function formatTanggalIndonesia(dateStr?: string | null): string {
   if (!dateStr) return '-';
   const normalized = dateStr.includes('T') ? dateStr : dateStr.replace(' ', 'T');

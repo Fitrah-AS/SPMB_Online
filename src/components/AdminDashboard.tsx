@@ -44,10 +44,17 @@ import {
   BrandLogo,
   ConfirmModal,
   DocumentPreviewModal,
-  StatusBadge
+  StatusBadge,
+  UserAvatar
 } from './ui/Illustrations';
 import { MobileBottomNav } from './ui/MobileBottomNav';
-import { apiFetch, formatTanggalIndonesia, formatUkuranFile } from '../lib/api';
+import {
+  apiFetch,
+  deleteProfilePhoto,
+  formatTanggalIndonesia,
+  formatUkuranFile,
+  uploadProfilePhoto
+} from '../lib/api';
 import { downloadLaporanPdf } from '../lib/pdfGenerator';
 
 type AdminMenu =
@@ -62,6 +69,7 @@ type AdminMenu =
 interface AdminDashboardProps {
   user: User;
   config: SchoolConfig;
+  onUserUpdated: (user: User) => void;
   onConfigUpdated: (config: SchoolConfig) => void;
   onLogout: () => void;
   onBackHome: () => void;
@@ -80,15 +88,35 @@ interface DetailApplicant {
   };
 }
 
+const ADMIN_MENU_STORAGE_KEY = 'spmb_admin_menu';
+const ADMIN_MENUS: readonly AdminMenu[] = [
+  'dashboard',
+  'pendaftar',
+  'verifikasi',
+  'seleksi',
+  'pengumuman',
+  'laporan',
+  'pengaturan'
+];
+
 export function AdminDashboard({
   user,
   config,
+  onUserUpdated,
   onConfigUpdated,
   onLogout,
   onBackHome,
   onNotify
 }: AdminDashboardProps) {
-  const [activeMenu, setActiveMenu] = useState<AdminMenu>('dashboard');
+  const [activeMenu, setActiveMenu] = useState<AdminMenu>(() => {
+    try {
+      const saved = sessionStorage.getItem(ADMIN_MENU_STORAGE_KEY) as AdminMenu | null;
+      if (saved && ADMIN_MENUS.includes(saved)) return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'dashboard';
+  });
   const [verifTab, setVerifTab] = useState<'dokumen' | 'formulir'>('dokumen');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
@@ -147,6 +175,15 @@ export function AdminDashboard({
   const [cfgForm, setCfgForm] = useState<SchoolConfig>(config);
   const [savingCfg, setSavingCfg] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingFoto, setUploadingFoto] = useState(false);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(ADMIN_MENU_STORAGE_KEY, activeMenu);
+    } catch {
+      // ignore storage errors
+    }
+  }, [activeMenu]);
 
   useEffect(() => {
     setCfgForm(config);
@@ -472,6 +509,33 @@ export function AdminDashboard({
     }
   };
 
+  const handleUploadFotoAdmin = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingFoto(true);
+    try {
+      const res = await uploadProfilePhoto<User>(file);
+      onUserUpdated(res.user);
+      onNotify('success', res.message);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Gagal mengunggah foto profil.');
+    } finally {
+      setUploadingFoto(false);
+    }
+  };
+
+  const handleDeleteFotoAdmin = async () => {
+    setUploadingFoto(true);
+    try {
+      const res = await deleteProfilePhoto<User>();
+      onUserUpdated(res.user);
+      onNotify('info', res.message);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Gagal menghapus foto profil.');
+    } finally {
+      setUploadingFoto(false);
+    }
+  };
+
   const menuItems: Array<{ id: AdminMenu; label: string; Icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
     { id: 'pendaftar', label: 'Data Pendaftar', Icon: Users },
@@ -594,9 +658,12 @@ export function AdminDashboard({
               onClick={() => setAdminMenuOpen((prev) => !prev)}
               className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-full hover:bg-slate-100 transition-colors cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-full bg-[#132238] text-white font-display font-bold text-xs flex items-center justify-center shrink-0">
-                AD
-              </div>
+              <UserAvatar
+                fotoUrl={user.foto_profil_url}
+                name={user.nama_lengkap}
+                fallbackText="AD"
+                bgClass="bg-[#132238]"
+              />
               <span className="hidden sm:inline text-sm font-semibold text-slate-800">Admin</span>
               <ChevronDown className="w-4 h-4 text-slate-400" />
             </button>
@@ -1406,6 +1473,51 @@ export function AdminDashboard({
                           className="hidden"
                           onChange={(e) => {
                             handleLogoUpload(e.target.files?.[0]);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Admin Profile Photo Card */}
+                  <div className="bg-white rounded-2xl p-6 shadow-xs border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      <UserAvatar
+                        fotoUrl={user.foto_profil_url}
+                        name={user.nama_lengkap}
+                        fallbackText="AD"
+                        size="lg"
+                        bgClass="bg-[#132238]"
+                      />
+                      <div>
+                        <h2 className="font-display font-bold text-base text-slate-900">Foto Profil Admin</h2>
+                        <p className="text-xs text-slate-500">
+                          Format PNG, JPG, atau WEBP (maks. 2 MB). Tersimpan di database untuk akun {user.nama_lengkap}.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {user.foto_profil_url && (
+                        <button
+                          type="button"
+                          disabled={uploadingFoto}
+                          onClick={handleDeleteFotoAdmin}
+                          className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+                        >
+                          Hapus Foto
+                        </button>
+                      )}
+                      <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#132238] text-white text-xs font-semibold hover:bg-[#1D314F] cursor-pointer">
+                        {uploadingFoto ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                        <span>{user.foto_profil_url ? 'Ganti Foto' : 'Unggah Foto'}</span>
+                        <input
+                          type="file"
+                          accept=".png,.jpg,.jpeg,.webp"
+                          disabled={uploadingFoto}
+                          className="hidden"
+                          onChange={(e) => {
+                            handleUploadFotoAdmin(e.target.files?.[0]);
                             e.target.value = '';
                           }}
                         />

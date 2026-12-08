@@ -11,6 +11,48 @@ export interface AuthUser {
   email: string;
   nomor_hp: string;
   role: 'calon_siswa' | 'admin';
+  foto_profil_url: string | null;
+}
+
+interface RawUserRow {
+  id: number;
+  nama_lengkap: string;
+  username: string | null;
+  email: string;
+  nomor_hp: string;
+  role: 'calon_siswa' | 'admin';
+  has_foto_profil: number;
+  foto_profil_updated_at: string | null;
+}
+
+export function getSafeUserById(userId: number): AuthUser | null {
+  const row = db.prepare(`
+    SELECT
+      id,
+      nama_lengkap,
+      username,
+      email,
+      nomor_hp,
+      role,
+      CASE WHEN foto_profil_data IS NOT NULL THEN 1 ELSE 0 END as has_foto_profil,
+      foto_profil_updated_at
+    FROM users
+    WHERE id = ?
+  `).get(userId) as RawUserRow | undefined;
+
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    nama_lengkap: row.nama_lengkap,
+    username: row.username,
+    email: row.email,
+    nomor_hp: row.nomor_hp,
+    role: row.role,
+    foto_profil_url: row.has_foto_profil
+      ? `/api/users/${row.id}/foto-profil?v=${encodeURIComponent(row.foto_profil_updated_at || '1')}`
+      : null
+  };
 }
 
 export interface AuthRequest extends Request {
@@ -57,9 +99,7 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
     return;
   }
 
-  const user = db.prepare(
-    'SELECT id, nama_lengkap, username, email, nomor_hp, role FROM users WHERE id = ?'
-  ).get(decoded.sub) as AuthUser | undefined;
+  const user = getSafeUserById(decoded.sub);
 
   if (!user) {
     res.status(401).json({ error: 'Akun pengguna tidak ditemukan.' });

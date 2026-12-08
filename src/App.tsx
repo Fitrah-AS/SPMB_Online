@@ -15,14 +15,51 @@ import { ToastContainer } from './components/ui/Illustrations';
 
 type AppView = 'landing' | 'auth' | 'dashboard';
 
+const VIEW_STORAGE_KEY = 'spmb_app_view';
+const AUTH_MODE_STORAGE_KEY = 'spmb_auth_mode';
+
+function readSessionValue<T extends string>(key: string, fallback: T, allowed: readonly T[]): T {
+  try {
+    const val = sessionStorage.getItem(key) as T | null;
+    if (val && allowed.includes(val)) return val;
+  } catch {
+    // ignore storage errors
+  }
+  return fallback;
+}
+
+function writeSessionValue(key: string, value: string | null) {
+  try {
+    if (value) {
+      sessionStorage.setItem(key, value);
+    } else {
+      sessionStorage.removeItem(key);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export default function App() {
-  const [view, setView] = useState<AppView>('landing');
-  const [authMode, setAuthMode] = useState<AuthMode>('login_siswa');
+  const [view, setView] = useState<AppView>(() =>
+    readSessionValue<AppView>(VIEW_STORAGE_KEY, 'landing', ['landing', 'auth', 'dashboard'])
+  );
+  const [authMode, setAuthMode] = useState<AuthMode>(() =>
+    readSessionValue<AuthMode>(AUTH_MODE_STORAGE_KEY, 'login_siswa', ['login_siswa', 'register_siswa', 'login_admin'])
+  );
   const [user, setUser] = useState<User | null>(null);
   const [config, setConfig] = useState<SchoolConfig | null>(null);
   const [announcements, setAnnouncements] = useState<PengumumanItem[]>([]);
   const [initializing, setInitializing] = useState(true);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  useEffect(() => {
+    writeSessionValue(VIEW_STORAGE_KEY, view);
+  }, [view]);
+
+  useEffect(() => {
+    writeSessionValue(AUTH_MODE_STORAGE_KEY, authMode);
+  }, [authMode]);
 
   const notify = useCallback((type: 'success' | 'error' | 'info', text: string) => {
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -53,6 +90,7 @@ export default function App() {
           setUser(me.user);
         } catch {
           setUser(null);
+          setView((prev) => (prev === 'dashboard' ? 'landing' : prev));
         }
       } catch (err) {
         notify('error', err instanceof Error ? err.message : 'Gagal memuat konfigurasi aplikasi.');
@@ -70,6 +108,8 @@ export default function App() {
       // ignore logout error
     }
     setStoredToken(null);
+    writeSessionValue('spmb_siswa_menu', null);
+    writeSessionValue('spmb_admin_menu', null);
     setUser(null);
     setView('landing');
     notify('info', 'Anda telah keluar dari sistem.');
@@ -182,6 +222,7 @@ export default function App() {
             <AdminDashboard
               user={user}
               config={config}
+              onUserUpdated={setUser}
               onConfigUpdated={(nextCfg) => setConfig(nextCfg)}
               onLogout={handleLogout}
               onBackHome={() => {
