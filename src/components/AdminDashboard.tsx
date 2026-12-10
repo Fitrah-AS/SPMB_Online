@@ -480,6 +480,14 @@ export function AdminDashboard({
 
   const handleLogoUpload = async (file: File | undefined) => {
     if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/svg+xml', 'image/webp'].includes(file.type)) {
+      onNotify('error', 'Format logo harus PNG, JPG, WEBP, atau SVG.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      onNotify('error', 'Ukuran file logo maksimal adalah 2 MB.');
+      return;
+    }
     setUploadingLogo(true);
     try {
       const fd = new FormData();
@@ -498,6 +506,7 @@ export function AdminDashboard({
   };
 
   const handleResetLogo = async () => {
+    setUploadingLogo(true);
     try {
       const res = await apiFetch<{ message: string; config: SchoolConfig }>('/api/admin/config/logo', {
         method: 'DELETE'
@@ -506,6 +515,8 @@ export function AdminDashboard({
       onNotify('info', res.message);
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'Gagal mereset logo.');
+    } finally {
+      setUploadingLogo(false);
     }
   };
 
@@ -554,18 +565,18 @@ export function AdminDashboard({
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F8FD] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#F4F8FD] flex flex-col md:flex-row">
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-slate-950/50 z-40 lg:hidden"
+          className="fixed inset-0 bg-slate-950/50 z-40 md:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Navy Sidebar (#132238) matching Middle-Right Mockup & Section K */}
       <aside
-        className={`fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 left-0 z-50 w-64 bg-[#132238] text-slate-300 flex flex-col justify-between transition-transform duration-200 no-print shrink-0 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        className={`fixed md:sticky md:top-0 md:h-screen inset-y-0 left-0 z-50 w-64 bg-[#132238] text-slate-300 flex flex-col justify-between transition-transform duration-200 no-print shrink-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         }`}
       >
         <div>
@@ -581,7 +592,7 @@ export function AdminDashboard({
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
-              className="lg:hidden p-1.5 text-slate-400 hover:text-white"
+              className="md:hidden p-1.5 text-slate-400 hover:text-white"
               aria-label="Tutup menu"
             >
               <X className="w-5 h-5" />
@@ -638,16 +649,16 @@ export function AdminDashboard({
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer"
+              className="md:hidden p-2 rounded-xl text-slate-700 hover:bg-slate-100 cursor-pointer"
               aria-label="Buka menu admin"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2 lg:hidden">
+            <div className="flex items-center gap-2 md:hidden">
               <BrandLogo logoUrl={config.logo_url} schoolName={config.nama_sekolah} size="sm" />
               <span className="font-display font-bold text-slate-900">SPMB</span>
             </div>
-            <div className="hidden lg:block text-sm font-medium text-slate-500">
+            <div className="hidden md:block text-sm font-medium text-slate-500">
               Panel Admin · <span className="text-slate-900 font-semibold">{config.nama_sekolah}</span>
             </div>
           </div>
@@ -693,7 +704,7 @@ export function AdminDashboard({
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-28 lg:pb-10 max-w-6xl w-full mx-auto space-y-6 min-w-0">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-28 sm:pb-10 max-w-6xl w-full mx-auto space-y-6 min-w-0">
           {loading ? (
             <div className="flex items-center justify-center py-20 text-slate-500 gap-3">
               <Loader2 className="w-6 h-6 animate-spin text-[#1D63ED]" />
@@ -1458,18 +1469,20 @@ export function AdminDashboard({
                       {config.has_custom_logo && (
                         <button
                           type="button"
+                          disabled={uploadingLogo}
                           onClick={handleResetLogo}
-                          className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
                         >
-                          Reset Logo
+                          Hapus / Reset Logo
                         </button>
                       )}
                       <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1D63ED] text-white text-xs font-semibold hover:bg-blue-700 cursor-pointer">
                         {uploadingLogo ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                        <span>Unggah Logo Baru</span>
+                        <span>{config.has_custom_logo ? 'Ganti Logo' : 'Unggah Logo Baru'}</span>
                         <input
                           type="file"
                           accept=".png,.jpg,.jpeg,.svg,.webp"
+                          disabled={uploadingLogo}
                           className="hidden"
                           onChange={(e) => {
                             handleLogoUpload(e.target.files?.[0]);
@@ -2043,7 +2056,7 @@ export function AdminDashboard({
       />
 
       <MobileBottomNav
-        breakpoint="lg"
+        breakpoint="sm"
         ariaLabel="Navigasi cepat admin"
         leftItems={[
           {

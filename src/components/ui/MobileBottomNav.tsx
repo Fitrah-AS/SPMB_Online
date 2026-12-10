@@ -14,7 +14,7 @@ interface MobileBottomNavProps {
   leftItems: BottomNavItem[];
   centerItem: BottomNavItem;
   rightItems: BottomNavItem[];
-  breakpoint?: 'md' | 'lg';
+  breakpoint?: 'sm' | 'md' | 'lg';
   ariaLabel?: string;
 }
 
@@ -22,11 +22,11 @@ export function MobileBottomNav({
   leftItems,
   centerItem,
   rightItems,
-  breakpoint = 'lg',
+  breakpoint = 'sm',
   ariaLabel = 'Navigasi bawah mobile'
 }: MobileBottomNavProps) {
   const navId = useId();
-  const hideClass = breakpoint === 'md' ? 'md:hidden' : 'lg:hidden';
+  const hideClass = breakpoint === 'sm' ? 'sm:hidden' : breakpoint === 'md' ? 'md:hidden' : 'lg:hidden';
   const items = [...leftItems, centerItem, ...rightItems];
 
   const renderItem = (item: BottomNavItem) => {

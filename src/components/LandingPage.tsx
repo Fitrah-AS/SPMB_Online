@@ -15,7 +15,10 @@ import {
   ListChecks,
   LogIn,
   UserPlus,
-  LayoutDashboard
+  LayoutDashboard,
+  ChevronRight,
+  Play,
+  Waypoints
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { PengumumanItem, SchoolConfig, User } from '../types';
@@ -23,7 +26,9 @@ import { BrandLogo } from './ui/Illustrations';
 import { MobileBottomNav } from './ui/MobileBottomNav';
 import { formatTanggalIndonesia } from '../lib/api';
 
-const HERO_IMAGE_PATH = '/src/assets/images/hero_students_spmb_1795050778925.jpg';
+import heroStudentsImg from '../assets/images/hero_beranda_students_1796869175928.jpg';
+
+const HERO_IMAGE_PATH = heroStudentsImg;
 
 interface LandingPageProps {
   config: SchoolConfig;
@@ -61,8 +66,8 @@ export function LandingPage({
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F8FD] text-slate-900">
       {/* Top Bar Contract (3 zones) matching Top-Left Mockup */}
-      <header className="md:sticky md:top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-8">
+      <header className="sm:sticky sm:top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-4 sm:gap-8">
           <a
             href="#beranda"
             onClick={() => setActiveNav('beranda')}
@@ -74,7 +79,7 @@ export function LandingPage({
             </span>
           </a>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+          <nav className="hidden sm:flex items-center gap-5 md:gap-7 text-sm font-medium text-slate-600">
             {[
               { id: 'beranda' as const, href: '#beranda', label: 'Beranda' },
               { id: 'informasi' as const, href: '#informasi', label: 'Informasi' },
@@ -122,145 +127,173 @@ export function LandingPage({
         </div>
       </header>
 
-      {/* Hero Section matching Top-Left & Bottom-Left Mockup */}
+      {/* Hero Section matching reference mockup */}
       <section
         id="beranda"
-        className="relative overflow-hidden bg-gradient-to-br from-[#F8FBFF] via-[#EFF6FF] to-[#DBEAFE] pt-8 pb-12 lg:pt-12 lg:pb-16"
+        className="relative overflow-hidden bg-gradient-to-br from-[#F7FAFF] via-[#EDF4FF] to-[#DBEAFE] pt-6 pb-8 sm:pt-10 sm:pb-10 lg:pt-16 lg:pb-12"
       >
-        <svg
-          viewBox="0 0 1440 360"
-          className="absolute right-0 top-0 h-full w-auto opacity-50 pointer-events-none select-none"
-          aria-hidden="true"
-        >
-          <path
-            fill="#CFE2FF"
-            d="M780,0 C860,130 1000,240 1440,280 L1440,0 Z"
-          />
-        </svg>
+        {/* Full-bleed right-composed student photography backdrop on desktop */}
+        <div className="hidden lg:block absolute inset-0 pointer-events-none select-none">
+          {!heroImgError ? (
+            <img
+              src={HERO_IMAGE_PATH}
+              alt="Siswa-siswi peserta Sistem Penerimaan Murid Baru"
+              referrerPolicy="no-referrer"
+              onError={() => setHeroImgError(true)}
+              className="w-full h-full object-cover object-[78%_20%]"
+            />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-br from-[#F4F8FD] via-[#E5F0FF] to-[#CFE2FF]" />
+          )}
+          {/* Seamless left sky-white gradient veil for crisp copy legibility */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#F8FBFF] via-[#F2F7FF]/92 via-42% to-transparent" />
+          {/* Gentle bottom fade behind the floating 3-column summary bar */}
+          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#EFF6FF]/95 via-[#EFF6FF]/45 to-transparent" />
+        </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center lg:min-h-[360px]">
             {/* Hero Copy */}
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6 space-y-5 text-center lg:text-left"
+              className="lg:col-span-6 space-y-4 sm:space-y-5 text-left"
             >
-              <h1 className="font-display text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight text-[#0F172A] leading-[1.15] [text-wrap:balance]">
-                Selamat Datang di{' '}
-                <span className="block text-[#1D63ED]">SPMB Online</span>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#DCEAFF]/95 border border-blue-200/80 text-[#1D63ED] text-xs sm:text-sm font-semibold shadow-2xs">
+                <Megaphone className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  Penerimaan Murid Baru {config.tahun_ajaran.split('/').pop() || config.tahun_ajaran}
+                </span>
+              </div>
+
+              <h1 className="font-display text-[32px] sm:text-4xl lg:text-[48px] font-extrabold tracking-tight text-[#0B1D39] leading-[1.13] [text-wrap:balance]">
+                Masa Depan Cerah
+                <span className="block">
+                  Dimulai <span className="text-[#1D63ED]">di Sini</span>
+                </span>
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-600 max-w-lg mx-auto lg:mx-0 leading-relaxed">
-                Daftar sekolah kini lebih mudah, cepat, dan transparan.
+              <p className="text-sm sm:text-base lg:text-[17px] text-slate-600 max-w-md leading-relaxed">
+                Daftarkan diri Anda sekarang melalui sistem SPMB online dengan mudah, cepat, dan transparan.
               </p>
 
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+              <div className="flex flex-wrap items-center justify-start gap-2.5 sm:gap-3 pt-1">
                 <button
                   type="button"
                   onClick={handleDaftarClick}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#1D63ED] text-white text-sm font-semibold hover:bg-blue-700 transition-colors shadow-md shadow-blue-600/20 cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-4 sm:px-6 py-3 sm:py-3.5 min-h-[44px] rounded-full bg-[#1D63ED] text-white text-[13px] sm:text-sm font-semibold hover:bg-blue-700 transition-colors shadow-lg shadow-blue-600/25 cursor-pointer whitespace-nowrap shrink-0"
                 >
+                  <span>{currentUser ? 'Buka Dashboard' : 'Mulai Pendaftaran'}</span>
                   <ArrowRight className="w-4 h-4" />
-                  <span>{currentUser ? 'Buka Dashboard' : 'Daftar Sekarang'}</span>
                 </button>
                 <a
                   href="#alur"
                   onClick={() => setActiveNav('alur')}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-white text-slate-800 border border-slate-200 text-sm font-semibold hover:border-blue-300 hover:text-[#1D63ED] transition-colors shadow-xs whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3 sm:py-3.5 min-h-[44px] rounded-full bg-white/95 text-[#1D63ED] border border-blue-200 text-[13px] sm:text-sm font-semibold hover:bg-blue-50 hover:border-blue-300 transition-colors shadow-xs whitespace-nowrap shrink-0"
                 >
-                  <span>Lihat Alur Pendaftaran</span>
+                  <Play className="w-3.5 h-3.5 shrink-0" />
+                  <span>Pelajari Alur</span>
                 </a>
               </div>
             </motion.div>
 
-            {/* Hero Image */}
+            {/* Mobile/Tablet Seamless Atmospheric Hero Visual (< lg) */}
             <motion.div
-              initial={{ opacity: 0, y: 14, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.46, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.44, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+              className="lg:hidden -mx-4 sm:mx-0"
             >
-              <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-blue-100 to-white border-2 border-white shadow-xl aspect-[4/3] max-w-xl mx-auto">
+              <div className="relative h-60 sm:h-72 sm:rounded-3xl overflow-hidden bg-gradient-to-br from-[#EDF4FF] to-[#DBEAFE]">
                 {!heroImgError ? (
-                  <img
-                    src={HERO_IMAGE_PATH}
-                    alt="Siswa-siswi peserta Sistem Penerimaan Murid Baru"
-                    referrerPolicy="no-referrer"
-                    onError={() => setHeroImgError(true)}
-                    className="w-full h-full object-cover object-center"
-                  />
+                  <>
+                    <img
+                      src={HERO_IMAGE_PATH}
+                      alt="Siswa-siswi peserta Sistem Penerimaan Murid Baru"
+                      referrerPolicy="no-referrer"
+                      onError={() => setHeroImgError(true)}
+                      className="w-full h-full object-cover object-[82%_14%]"
+                    />
+                    <div className="absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-[#EDF4FF] via-[#EDF4FF]/60 to-transparent pointer-events-none" />
+                    <div className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-[#EDF4FF]/80 via-[#EDF4FF]/30 to-transparent pointer-events-none" />
+                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#E5F0FF] via-[#E5F0FF]/55 to-transparent pointer-events-none" />
+                  </>
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-blue-50 to-indigo-100">
+                  <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-blue-50 to-indigo-100">
                     <BrandLogo logoUrl={config.logo_url} schoolName={config.nama_sekolah} size="lg" />
-                    <p className="mt-4 font-display font-bold text-slate-800">{config.nama_sekolah}</p>
-                    <p className="text-sm text-slate-600">Portal Resmi SPMB Online</p>
+                    <p className="mt-3 font-display font-bold text-slate-800">{config.nama_sekolah}</p>
+                    <p className="text-xs text-slate-600">Portal Resmi SPMB Online</p>
                   </div>
                 )}
               </div>
             </motion.div>
           </div>
 
-          {/* 3 Clickable Summary Cards directly below Hero matching Top-Left Mockup */}
-          <div className="mt-8 lg:mt-10 grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-5">
-            <motion.button
+          {/* Unified 3-Column Quick Strip at bottom of Hero matching reference */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+            className="-mt-10 relative z-20 lg:mt-12 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg shadow-blue-950/5 border border-white grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200/75 overflow-hidden"
+          >
+            <button
               type="button"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.36, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
               onClick={() => setInfoModal('jadwal')}
-              className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 flex items-center gap-4 text-left hover:border-blue-300 hover:shadow-md transition-all cursor-pointer group"
+              className="px-4 py-3.5 sm:px-5 sm:py-4 min-h-[60px] flex items-center gap-3.5 text-left hover:bg-blue-50/50 transition-colors cursor-pointer group"
             >
-              <div className="w-12 h-12 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center shrink-0 group-hover:bg-[#1D63ED] group-hover:text-white transition-colors">
-                <Calendar className="w-6 h-6" />
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center shrink-0 group-hover:bg-[#1D63ED] group-hover:text-white transition-colors">
+                <Calendar className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-slate-500">Pendaftaran</p>
-                <p className="font-display text-base font-bold text-slate-900 truncate tabular-nums mt-0.5">
+                <p className="font-display text-sm font-bold text-slate-900 truncate">
+                  Jadwal Pendaftaran
+                </p>
+                <p className="text-xs text-slate-500 truncate tabular-nums mt-0.5">
                   {config.jadwal_pendaftaran}
                 </p>
               </div>
-            </motion.button>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#1D63ED] group-hover:translate-x-0.5 transition-all shrink-0" />
+            </button>
 
-            <motion.button
+            <button
               type="button"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.36, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              onClick={() => setInfoModal('pengumuman')}
-              className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 flex items-center gap-4 text-left hover:border-blue-300 hover:shadow-md transition-all cursor-pointer group"
-            >
-              <div className="w-12 h-12 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center shrink-0 group-hover:bg-[#1D63ED] group-hover:text-white transition-colors">
-                <Megaphone className="w-6 h-6" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-slate-500">Pengumuman</p>
-                <p className="font-display text-base font-bold text-slate-900 truncate tabular-nums mt-0.5">
-                  {config.tanggal_pengumuman}
-                </p>
-              </div>
-            </motion.button>
-
-            <motion.button
-              type="button"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.36, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
               onClick={() => setInfoModal('persyaratan')}
-              className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/70 flex items-center gap-4 text-left hover:border-blue-300 hover:shadow-md transition-all cursor-pointer group"
+              className="px-4 py-3.5 sm:px-5 sm:py-4 min-h-[60px] flex items-center gap-3.5 text-left hover:bg-blue-50/50 transition-colors cursor-pointer group"
             >
-              <div className="w-12 h-12 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center shrink-0 group-hover:bg-[#1D63ED] group-hover:text-white transition-colors">
-                <FileText className="w-6 h-6" />
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center shrink-0 group-hover:bg-[#1D63ED] group-hover:text-white transition-colors">
+                <FileText className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-slate-500">Persyaratan</p>
-                <p className="font-display text-base font-bold text-slate-900 truncate mt-0.5">
-                  Kartu Keluarga, Ijazah
+                <p className="font-display text-sm font-bold text-slate-900 truncate">
+                  Persyaratan
+                </p>
+                <p className="text-xs text-slate-500 truncate mt-0.5">
+                  Siapkan dokumen penting
                 </p>
               </div>
-            </motion.button>
-          </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#1D63ED] group-hover:translate-x-0.5 transition-all shrink-0" />
+            </button>
+
+            <a
+              href="#alur"
+              onClick={() => setActiveNav('alur')}
+              className="px-4 py-3.5 sm:px-5 sm:py-4 min-h-[60px] flex items-center gap-3.5 text-left hover:bg-blue-50/50 transition-colors cursor-pointer group"
+            >
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-blue-50 text-[#1D63ED] flex items-center justify-center shrink-0 group-hover:bg-[#1D63ED] group-hover:text-white transition-colors">
+                <Waypoints className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="font-display text-sm font-bold text-slate-900 truncate">
+                  Alur Pendaftaran
+                </p>
+                <p className="text-xs text-slate-500 truncate mt-0.5">
+                  Ikuti langkah-langkahnya
+                </p>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#1D63ED] group-hover:translate-x-0.5 transition-all shrink-0" />
+            </a>
+          </motion.div>
         </div>
       </section>
 
@@ -429,7 +462,7 @@ export function LandingPage({
       </section>
 
       {/* Compact Footer */}
-      <footer className="bg-[#132238] text-slate-300 mt-auto pb-20 md:pb-0">
+      <footer className="bg-[#132238] text-slate-300 mt-auto pb-20 sm:pb-0">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
             <div className="md:col-span-5 space-y-2.5">
@@ -631,7 +664,7 @@ export function LandingPage({
         )}
       </AnimatePresence>
       <MobileBottomNav
-        breakpoint="md"
+        breakpoint="sm"
         ariaLabel="Navigasi beranda mobile"
         leftItems={[
           {

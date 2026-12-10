@@ -10,7 +10,9 @@ import {
   Loader2,
   AlertCircle,
   X,
-  HelpCircle
+  HelpCircle,
+  CheckCircle2,
+  Circle
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { SchoolConfig, User } from '../types';
@@ -20,7 +22,12 @@ import {
   LoginLaptopIllustration,
   SchoolBuildingBackdrop
 } from './ui/Illustrations';
-import { apiFetch, setStoredToken } from '../lib/api';
+import {
+  apiFetch,
+  getPasswordRequirements,
+  setStoredToken,
+  validatePasswordStrength
+} from '../lib/api';
 
 export type AuthMode = 'login_siswa' | 'register_siswa' | 'login_admin';
 
@@ -109,8 +116,9 @@ export function AuthPages({
       setErrorMsg('Nomor HP harus terdiri dari 10 hingga 15 digit angka.');
       return;
     }
-    if (regPassword.length < 6) {
-      setErrorMsg('Password minimal terdiri dari 6 karakter.');
+    const passwordErr = validatePasswordStrength(regPassword);
+    if (passwordErr) {
+      setErrorMsg(passwordErr);
       return;
     }
     if (regPassword !== konfirmasiPassword) {
@@ -154,6 +162,7 @@ export function AuthPages({
   };
 
   const isRegister = mode === 'register_siswa';
+  const passwordReqs = getPasswordRequirements(regPassword);
 
   return (
     <div className="min-h-screen relative overflow-hidden bg-gradient-to-br from-[#DBEAFE] via-[#EFF6FF] to-[#F8FBFF] flex flex-col">
@@ -307,7 +316,7 @@ export function AuthPages({
                           required
                           value={regPassword}
                           onChange={(e) => setRegPassword(e.target.value)}
-                          placeholder="Minimal 6 karakter"
+                          placeholder="Min. 6 karakter, angka & simbol"
                           className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1D63ED]"
                         />
                         <button
@@ -335,6 +344,38 @@ export function AuthPages({
                           placeholder="Ulangi password"
                           className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50/70 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-[#1D63ED]"
                         />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 space-y-1.5">
+                    <p className="text-[11px] font-semibold text-slate-600">
+                      Persyaratan Password:
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[11px]">
+                      <div className={`flex items-center gap-1.5 ${passwordReqs.minLength ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>
+                        {passwordReqs.minLength ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        ) : (
+                          <Circle className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                        )}
+                        <span>Min. 6 karakter</span>
+                      </div>
+                      <div className={`flex items-center gap-1.5 ${passwordReqs.hasNumber ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>
+                        {passwordReqs.hasNumber ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        ) : (
+                          <Circle className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                        )}
+                        <span>Mengandung angka</span>
+                      </div>
+                      <div className={`flex items-center gap-1.5 ${passwordReqs.hasSymbol ? 'text-emerald-700 font-semibold' : 'text-slate-500'}`}>
+                        {passwordReqs.hasSymbol ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        ) : (
+                          <Circle className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                        )}
+                        <span>Simbol keyboard (!@#$)</span>
                       </div>
                     </div>
                   </div>
