@@ -352,8 +352,8 @@ app.post('/api/profil/foto', requireAuth, (req: AuthRequest, res) => {
       return;
     }
 
-    if (!req.file) {
-      res.status(400).json({ error: 'File foto profil wajib dipilih.' });
+    if (!req.file || req.file.buffer.length === 0) {
+      res.status(400).json({ error: 'File foto profil wajib dipilih dan tidak boleh kosong.' });
       return;
     }
 
@@ -363,6 +363,7 @@ app.post('/api/profil/foto', requireAuth, (req: AuthRequest, res) => {
       SET foto_profil_data = ?, foto_profil_mime = ?, foto_profil_updated_at = ?
       WHERE id = ?
     `).run(req.file.buffer, req.file.mimetype, updatedAt, req.user!.id);
+    db.exec('PRAGMA wal_checkpoint(PASSIVE);');
 
     res.json({
       message: 'Foto profil berhasil disimpan.',
@@ -377,6 +378,7 @@ app.delete('/api/profil/foto', requireAuth, (req: AuthRequest, res) => {
     SET foto_profil_data = NULL, foto_profil_mime = NULL, foto_profil_updated_at = NULL
     WHERE id = ?
   `).run(req.user!.id);
+  db.exec('PRAGMA wal_checkpoint(PASSIVE);');
 
   res.json({
     message: 'Foto profil berhasil dihapus.',
@@ -1365,8 +1367,8 @@ app.post('/api/admin/config/logo', requireAuth, requireRole('admin'), (req: Auth
       res.status(400).json({ error: err.message || 'Gagal mengunggah logo sekolah.' });
       return;
     }
-    if (!req.file) {
-      res.status(400).json({ error: 'File logo wajib dipilih.' });
+    if (!req.file || req.file.buffer.length === 0) {
+      res.status(400).json({ error: 'File logo wajib dipilih dan tidak boleh kosong.' });
       return;
     }
 
@@ -1384,6 +1386,7 @@ app.post('/api/admin/config/logo', requireAuth, requireRole('admin'), (req: Auth
       SET logo_data = ?, logo_mime = ?, logo_updated_at = ?, logo_path = NULL
       WHERE id = 1
     `).run(req.file.buffer, req.file.mimetype, updatedAt);
+    db.exec('PRAGMA wal_checkpoint(PASSIVE);');
 
     res.json({ message: 'Logo sekolah berhasil disimpan ke database.', config: getSchoolConfig() });
   });
@@ -1402,6 +1405,7 @@ app.delete('/api/admin/config/logo', requireAuth, requireRole('admin'), (_req: A
     SET logo_data = NULL, logo_mime = NULL, logo_updated_at = NULL, logo_path = NULL
     WHERE id = 1
   `).run();
+  db.exec('PRAGMA wal_checkpoint(PASSIVE);');
   res.json({ message: 'Logo dikembalikan ke ikon bawaan.', config: getSchoolConfig() });
 });
 

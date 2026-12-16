@@ -206,7 +206,7 @@ function migrateDatabaseSchema() {
       const data = fs.readFileSync(safePath);
       db.prepare(`
         UPDATE konfigurasi_sekolah
-        SET logo_data = ?, logo_mime = ?, logo_updated_at = COALESCE(logo_updated_at, ?)
+        SET logo_data = ?, logo_mime = ?, logo_updated_at = COALESCE(logo_updated_at, ?), logo_path = NULL
         WHERE id = 1
       `).run(data, mime, new Date().toISOString());
     }

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { ToastMessage } from '../../types';
+import { useProtectedImageUrl } from '../../lib/api';
 
 export function BrandLogo({
   logoUrl,
@@ -75,11 +76,12 @@ export function UserAvatar({
   size?: 'sm' | 'md' | 'lg';
   bgClass?: string;
 }) {
+  const protectedUrl = useProtectedImageUrl(fotoUrl);
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
     setImgError(false);
-  }, [fotoUrl]);
+  }, [protectedUrl, fotoUrl]);
 
   const dim =
     size === 'lg'
@@ -90,10 +92,10 @@ export function UserAvatar({
 
   const initials = fallbackText || (name || 'U').trim().slice(0, 2).toUpperCase();
 
-  if (fotoUrl && !imgError) {
+  if (protectedUrl && !imgError) {
     return (
       <img
-        src={fotoUrl}
+        src={protectedUrl}
         alt={`Foto profil ${name}`}
         onError={() => setImgError(true)}
         className={`${dim} rounded-full object-cover border border-slate-200 bg-slate-100 shrink-0`}

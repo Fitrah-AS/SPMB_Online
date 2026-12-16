@@ -133,6 +133,9 @@ export interface SiswaDashboardBundle {
   hasil_seleksi: HasilSeleksiSiswa;
   announcements: PengumumanItem[];
   config: SchoolConfig;
+  akun?: {
+    current_password: string | null;
+  };
 }
 
 export interface AdminStats {
