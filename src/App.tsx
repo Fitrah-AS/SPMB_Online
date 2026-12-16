@@ -11,7 +11,7 @@ import { LandingPage } from './components/LandingPage';
 import { AuthPages, type AuthMode } from './components/AuthPages';
 import { SiswaDashboard } from './components/SiswaDashboard';
 import { AdminDashboard } from './components/AdminDashboard';
-import { ToastContainer } from './components/ui/Illustrations';
+import { ConfirmModal, ToastContainer } from './components/ui/Illustrations';
 
 type AppView = 'landing' | 'auth' | 'dashboard';
 
@@ -52,6 +52,8 @@ export default function App() {
   const [announcements, setAnnouncements] = useState<PengumumanItem[]>([]);
   const [initializing, setInitializing] = useState(true);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     writeSessionValue(VIEW_STORAGE_KEY, view);
@@ -101,18 +103,26 @@ export default function App() {
     bootstrap();
   }, [loadPublic, notify]);
 
-  const handleLogout = async () => {
+  const handleRequestLogout = useCallback(() => {
+    setLogoutConfirmOpen(true);
+  }, []);
+
+  const handleConfirmLogout = async () => {
+    setLoggingOut(true);
     try {
       await apiFetch('/api/auth/logout', { method: 'POST' });
     } catch {
       // ignore logout error
+    } finally {
+      setStoredToken(null);
+      writeSessionValue('spmb_siswa_menu', null);
+      writeSessionValue('spmb_admin_menu', null);
+      setUser(null);
+      setView('landing');
+      setLogoutConfirmOpen(false);
+      setLoggingOut(false);
+      notify('info', 'Anda telah keluar dari sistem.');
     }
-    setStoredToken(null);
-    writeSessionValue('spmb_siswa_menu', null);
-    writeSessionValue('spmb_admin_menu', null);
-    setUser(null);
-    setView('landing');
-    notify('info', 'Anda telah keluar dari sistem.');
   };
 
   if (initializing || !config) {
@@ -200,7 +210,7 @@ export default function App() {
             <SiswaDashboard
               user={user}
               onUserUpdated={setUser}
-              onLogout={handleLogout}
+              onLogout={handleRequestLogout}
               onBackHome={() => {
                 loadPublic().catch(() => {});
                 setView('landing');
@@ -224,7 +234,7 @@ export default function App() {
               config={config}
               onUserUpdated={setUser}
               onConfigUpdated={(nextCfg) => setConfig(nextCfg)}
-              onLogout={handleLogout}
+              onLogout={handleRequestLogout}
               onBackHome={() => {
                 loadPublic().catch(() => {});
                 setView('landing');
@@ -235,6 +245,20 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ConfirmModal
+        open={logoutConfirmOpen}
+        title="Konfirmasi Log Out"
+        message="Apakah yakin Anda ingin log out sekarang?"
+        confirmLabel="Ya"
+        cancelLabel="Batal"
+        variant="danger"
+        loading={loggingOut}
+        onConfirm={handleConfirmLogout}
+        onCancel={() => {
+          if (!loggingOut) setLogoutConfirmOpen(false);
+        }}
+      />
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </MotionConfig>

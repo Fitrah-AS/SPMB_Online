@@ -632,7 +632,10 @@ export function AdminDashboard({
           </button>
           <button
             type="button"
-            onClick={onLogout}
+            onClick={() => {
+              setSidebarOpen(false);
+              onLogout();
+            }}
             className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-rose-600/20 hover:text-rose-200 transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4 shrink-0" />
@@ -692,7 +695,10 @@ export function AdminDashboard({
                 <div className="my-1 border-t border-slate-100" />
                 <button
                   type="button"
-                  onClick={onLogout}
+                  onClick={() => {
+                    setAdminMenuOpen(false);
+                    onLogout();
+                  }}
                   className="w-full px-4 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
